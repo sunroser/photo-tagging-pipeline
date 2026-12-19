@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Sync local _site/ to NAS /Photos/_site/ (incremental).
+- Rebuilds groups.json first (build_groups.py)
+- Uploads index.html, data/*.json, thumbs/** (skip identical size)
+- Verifies byte size after each upload batch
+Usage: python3 sync_site.py [--dry-run]
+"""
+import os, sys, json, glob, time
+sys.path.insert(0, os.path.expanduser("~/.hermes/skills/productivity/kashilu-nas/scripts"))
+from _core import parse_creds
+from ftplib import FTP
+
+SITE = "/home/dave/photo_tagging/_site"
+NAS_DIR = "/web/photo-ai-search"
+CREDS = parse_creds()
+DRY = "--dry-run" in sys.argv
+
+def mktree(ftp, path):
+    parts = path.strip("/").split("/")
+    cur = ""
+    for p in parts:
+        cur += "/" + p
+        try:
+            ftp.cwd(cur)
+        except Exception:
+            try:
+                ftp.mkd(cur)
+            except Exception:
+                pass
+
+def main():
+    # 1. rebuild groups.json
+    os.system("python3 /home/dave/photo_tagging/build_groups.py")
+
+    # 2. collect local files
+    files = [f"{SITE}/index.html"]
+    if os.path.exists(f"{SITE}/config.json"):
+        files.append(f"{SITE}/config.json")
+    files += sorted(glob.glob(f"{SITE}/data/**/*.json", recursive=True))
+    files += sorted(glob.glob(f"{SITE}/thumbs/**/*_thumb.jpg", recursive=True))
+    print(f"local files: {len(files)}")
+
+    uploaded = skipped = errored = 0
+    t0 = time.time()
+    with FTP("192.168.2.39") as ftp:
+        ftp.login(CREDS["USER"], CREDS["PASS"])
+        ftp.encoding = "utf-8"
+        mktree(ftp, NAS_DIR)
+        for i, lp in enumerate(files, 1):
+            rel = os.path.relpath(lp, SITE)
+            rp = f"{NAS_DIR}/{rel}"
+            lsize = os.path.getsize(lp)
+            try:
+                ftp.cwd(os.path.dirname(rp))
+                try:
+                    rsize = ftp.size(os.path.basename(rp))
+                except Exception:
+                    rsize = None
+            except Exception:
+                mktree(ftp, os.path.dirname(rp))
+                ftp.cwd(os.path.dirname(rp))
+                rsize = None
+            if rsize == lsize and not DRY:
+                skipped += 1
+                continue
+            if DRY:
+                print(f"  would upload: {rel} ({lsize}B)")
+                continue
+            try:
+                with open(lp, "rb") as f:
+                    ftp.storbinary(f"STOR {os.path.basename(rp)}", f)
+                vsize = ftp.size(os.path.basename(rp))
+                if vsize == lsize:
+                    uploaded += 1
+                else:
+                    errored += 1
+                    print(f"  VERIFY FAIL {rel}: local {lsize} vs nas {vsize}")
+            except Exception as e:
+                errored += 1
+                print(f"  ERR {rel}: {str(e)[:60]}")
+            if i % 500 == 0:
+                print(f"[{time.strftime('%H:%M:%S')}] {i}/{len(files)} "
+                      f"(up {uploaded}, skip {skipped}, err {errored})", flush=True)
+    print(f"DONE: uploaded {uploaded}, skipped {skipped}, errors {errored} "
+          f"in {(time.time()-t0)/60:.1f}min" + (" [DRY RUN]" if DRY else ""))
+
+if __name__ == "__main__":
+    main()

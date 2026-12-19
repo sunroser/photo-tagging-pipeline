@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photos 照片索引</title>
+<style>
+:root{--bg:#111;--card:#1c1c1e;--fg:#e8e8e8;--mut:#9a9a9a;--acc:#4a9eff;--hl:#ffd54a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+header{padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #2a2a2a;position:sticky;top:0;background:var(--bg);z-index:10}
+header h1{font-size:17px;margin-right:8px;white-space:nowrap}
+#q{flex:1;min-width:200px;max-width:520px;padding:9px 14px;border-radius:20px;border:1px solid #333;background:#222;color:var(--fg);font-size:15px;outline:none}
+#q:focus{border-color:var(--acc)}
+.btn{padding:7px 13px;border-radius:16px;border:1px solid #333;background:#222;color:var(--mut);cursor:pointer;font-size:13px;white-space:nowrap}
+.btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#stats{font-size:12px;color:var(--mut);margin-left:auto;white-space:nowrap}
+#groups{display:flex;gap:8px;padding:10px 18px;flex-wrap:wrap}
+.gtag{padding:5px 12px;border-radius:14px;border:1px solid #333;background:#1c1c1e;color:var(--mut);cursor:pointer;font-size:13px}
+.gtag.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* filters */
+#filters{display:none;gap:8px;padding:0 18px 8px;flex-wrap:wrap;align-items:center}
+#filters .flabel{color:var(--mut);font-size:12px;margin-right:2px}
+#filters select{padding:6px 10px;border-radius:14px;border:1px solid #333;background:#222;color:var(--fg);font-size:13px;outline:none;cursor:pointer}
+#filters select:focus{border-color:var(--acc)}
+.chip{padding:5px 12px;border-radius:14px;border:1px solid #333;background:#1c1c1e;color:var(--mut);cursor:pointer;font-size:13px}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* albums home */
+#albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:14px 18px 40px}
+.album{background:var(--card);border-radius:10px;overflow:hidden;cursor:pointer;border:1px solid #2a2a2a}
+.album img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}
+.album .info{padding:10px 12px}
+.album .aname{font-size:15px;font-weight:600}
+.album .ameta{color:var(--mut);font-size:12px;margin-top:3px}
+#hint{padding:6px 18px 0;color:var(--mut);font-size:12px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:8px 18px 40px}
+.card{background:var(--card);border-radius:8px;overflow:hidden;cursor:pointer}
+.card img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;background:#000}
+.card .cap{padding:7px 9px;font-size:12px;line-height:1.4}
+.card .gname{color:var(--acc);font-size:11px}
+.card .sum{color:var(--fg)}
+.card .meta{color:var(--mut);font-size:11px;margin-top:2px}
+mark{background:var(--hl);color:#000;border-radius:2px}
+#empty{padding:60px 20px;text-align:center;color:var(--mut);display:none}
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:100;display:none;overflow-y:auto}
+#lb .inner{max-width:1100px;margin:0 auto;padding:20px}
+#lb img.full{width:100%;border-radius:6px;display:block}
+#lb .bar{display:flex;gap:10px;align-items:center;margin:12px 0;flex-wrap:wrap}
+#lb .x{margin-left:auto;padding:6px 14px;border-radius:14px;border:1px solid #444;background:#222;color:var(--fg);cursor:pointer}
+#lb .desc{background:var(--card);border-radius:8px;padding:16px 18px;margin-top:12px;font-size:14px;line-height:1.75}
+#lb .seg{margin:0 0 14px}
+#lb .seg-h{display:block;font-size:16px;font-weight:700;color:var(--acc);margin-bottom:4px}
+#lb .kw{color:var(--mut);font-size:12px;margin-top:10px}
+#lb .nav{display:flex;gap:10px;margin-top:14px}
+#lb .nav .btn{flex:1;text-align:center}
+#lb .verbar{display:flex;gap:10px;align-items:center;margin:10px 0 2px}
+#lb .verbar .btn{padding:5px 12px;font-size:13px}
+.dupbadge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#3a2f00;color:var(--hl);font-size:10px;cursor:help}
+/* 照片左右悬浮版本切换箭头 */
+.verfloat{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:46px;height:46px;border-radius:50%;border:1px solid #555;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.verfloat:hover{background:rgba(74,158,255,.75);border-color:var(--acc)}
+#lbVerPrevFloat{left:10px}
+#lbVerNextFloat{right:10px}
+#lbImgWrap{position:relative}
+@media(max-width:600px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}header h1{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="homeBtn" style="cursor:pointer" title="回首页">📷 Photos</h1>
+  <input id="q" type="search" placeholder="搜索：冰川 / glacier / Vesturbyggð…" autocomplete="off" list="placeList">
+  <datalist id="placeList"></datalist>
+  <button class="btn" id="modeBtn" title="多词匹配模式">AND</button>
+  <button class="btn" id="langBtn">EN</button>
+  <span id="stats"></span>
+</header>
+<div id="albums"></div>
+<div id="hint" style="display:none">↑ 点组卡片进入组内浏览；或直接输入关键词全局搜索</div>
+<div id="groups" style="display:none"></div>
+<div id="filters">
+  <span class="flabel">设备</span><span id="devChips"></span>
+  <span class="flabel" style="margin-left:10px">日期</span><select id="dateSel"><option value="">全部日期</option></select>
+</div>
+<div id="grid"></div>
+<div id="empty">没有匹配的照片</div>
+
+<div id="lb">
+  <div class="inner">
+    <div class="bar">
+      <span id="lbTitle" style="font-size:15px"></span>
+      <button class="x" id="lbCopy" style="margin-right:8px" title="复制完整路径到剪贴板">复制路径</button>
+      <a class="x" id="lbOrig" href="#" target="_blank" style="text-decoration:none;margin-right:8px">原图 ↗</a>
+      <button class="x" id="lbX">关闭 ✕</button>
+    </div>
+    <div class="verbar" id="lbVerBar" style="display:none">
+      <button class="btn" id="lbVerPrev" title="上一版本（直出/后期）">‹ 上一版</button>
+      <span id="lbVerInfo" style="font-size:12px;color:var(--mut)"></span>
+      <button class="btn" id="lbVerNext" title="下一版本（直出/后期）">下一版 ›</button>
+    </div>
+    <div id="lbImgWrap">
+      <img class="full" id="lbImg" src="">
+      <button class="verfloat" id="lbVerPrevFloat" title="上一版本">‹</button>
+      <button class="verfloat" id="lbVerNextFloat" title="下一版本">›</button>
+    </div>
+    <div id="lbPath" style="color:var(--mut);font-size:12px;margin:6px 2px;word-break:break-all"></div>
+    <div id="lbHint" style="display:none;color:var(--hl);font-size:12px;margin:0 2px 6px">原图在 NAS 上（验证口没有本地副本）。复制路径后到 \\192.168.2.39\Photos\ 下找，部署到 NAS 后此按钮直接打开原图。</div>
+    <div class="desc" id="lbDesc"></div>
+    <div class="nav">
+      <button class="btn" id="lbPrev">← 上一张</button>
+      <button class="btn" id="lbNext">下一张 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let GROUPS=[], ITEMS=[], CACHE={}, LANG='zh', MODE='AND', ACTIVE_GROUP=null;
+let results=[], curIdx=-1;
+let ACTIVE_DEVICE=null, ACTIVE_DATE='';  // filters
+const DATA_VERSION='20261219b';  // 分片版本号，改这里强制浏览器重拉 JSON
+let FOLD_DIRS=['production'];            // 参与折叠的子目录标签（config.json 可定制，读不到默认 production）
+let DUP_GROUPS={};                        // _dup.id -> [recs]（构建期注入的 _dup 字段分组）
+
+// 加载折叠配置：config.json {fold_dirs:[...]}，读不到用默认
+(async function loadConfig(){
+  try{
+    const r=await fetch('config.json');
+    if(r.ok){ const c=await r.json(); if(Array.isArray(c.fold_dirs)&&c.fold_dirs.length) FOLD_DIRS=c.fold_dirs; }
+  }catch(e){}
+})();
+
+// 构建 DUP_GROUPS：把带 _dup 的记录按 id 分组（root 优先排前）
+function buildDupGroups(){
+  DUP_GROUPS={};
+  for(const r of ITEMS){
+    if(!r._dup) continue;
+    (DUP_GROUPS[r._dup.id]=DUP_GROUPS[r._dup.id]||[]).push(r);
+  }
+  for(const id in DUP_GROUPS){
+    DUP_GROUPS[id].sort((a,b)=>(a._dup.role==='root'?0:1)-(b._dup.role==='root'?0:1));
+  }
+}
+// 折叠：同名组只显示 root 版（无 _dup 的独立显示），组数计入统计
+function foldResults(list){
+  const seen=new Set(), out=[];
+  for(const r of list){
+    if(r._dup){
+      if(seen.has(r._dup.id)) continue;
+      seen.add(r._dup.id);
+    }
+    out.push(r);
+  }
+  return out;
+}
+
+function thumbUrl(rec){
+  // single replace only (chained replace => _thumb_thumb bug)
+  const sub=rec._path.replace(/\/+$/,'').split('/').pop();
+  const f=rec._file.replace(/\.(JPG|jpg|JPEG|jpeg)$/i,'')+'_thumb.jpg';
+  return `thumbs/${GROUPS.find(g=>g.id===rec._group)?.id||rec._group}/${sub}/${f}`;
+}
+function origUrl(rec){
+  // symlink photos -> /volume1/Photos; rec._path already starts with /Photos, so strip it
+  return 'photos'+rec._path.replace(/^\/Photos/,'')+'/'+encodeURIComponent(rec._file);
+}
+// split four-section desc on section headers (zh 【..】 and en [..])
+function splitSegs(desc){
+  return desc.split(/(?=【[^】]+】)|(?=\[[A-Z][a-z]+[^\]]*\])/).filter(s=>s.trim());
+}
+function segHtml(seg){
+  const m=seg.match(/^(【[^】]+】|\[[A-Z][a-z]+[^\]]*\])([\s\S]*)$/);
+  if(!m) return `<div class="seg">${esc(seg)}</div>`;
+  return `<div class="seg"><span class="seg-h">${esc(m[1])}</span>${esc(m[2])}</div>`;
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hl(text,terms){
+  let h=esc(text);
+  for(const t of terms){ if(!t) continue;
+    h=h.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');
+  }
+  return h;
+}
+
+async function loadGroup(g){
+  if(CACHE[g.id]) return CACHE[g.id];
+  const recs=[];
+  for(const day of g.shards){
+    const r=await fetch(`data/${g.id}/${day}.json?v=${DATA_VERSION}`);
+    const arr=await r.json();
+    recs.push(...arr);
+  }
+  for(const r of recs){ r._group=g.id; r._group_name=g.name; }
+  CACHE[g.id]=recs;
+  return recs;
+}
+
+function scoreRec(rec,terms){
+  // weighted full-text: place > summary > keywords > desc; zh or en per LANG; tags both
+  let score=0, hitAny=false;
+  const src = LANG==='zh' ? {sum:rec.zh.summary,desc:rec.zh.desc,kw:rec.zh.keywords.join(' ')}
+                          : {sum:rec.en.summary,desc:rec.en.desc,kw:rec.en.keywords.join(' ')};
+  const tags=(rec.tags||[]).join(' ');
+  const place=(rec._place||'').toLowerCase();
+  const all=(src.sum+' '+src.kw+' '+src.desc+' '+tags+' '+place).toLowerCase();
+  const per={};
+  for(const t of terms){
+    const tl=t.toLowerCase();
+    let s=0;
+    if(place.includes(tl)) s+=20;          // place match: highest weight
+    if(src.sum.toLowerCase().includes(tl)) s+=10;
+    if(src.kw.toLowerCase().includes(tl)) s+=6;
+    if(tags.toLowerCase().includes(tl)) s+=4;
+    if(src.desc.toLowerCase().includes(tl)) s+=2;
+    if(s>0){hitAny=true; per[t]=s; score+=s;}
+  }
+  return {score,hitAny,per};
+}
+
+function recDate(rec){
+  // extract YYYY-MM-DD from _exif.date ("2026-06-20 12:54:54") or path fallback
+  const d=rec._exif&&rec._exif.date;
+  if(d) return d.slice(0,10);
+  const m=rec._path.match(/(\d{4})_(\w{3})_(\d{2})/);
+  if(m){const mo={Jan:'01',Feb:'02',Mar:'03',Apr:'04',May:'05',Jun:'06',Jul:'07',Aug:'08',Sep:'09',Oct:'10',Nov:'11',Dec:'12'}[m[2]];
+    return mo?`${m[1]}-${mo}-${m[3]}`:'';}
+  return '';
+}
+function passFilters(rec){
+  if(ACTIVE_DEVICE && (rec._device||'Unknown')!==ACTIVE_DEVICE) return false;
+  if(ACTIVE_DATE && recDate(rec)!==ACTIVE_DATE) return false;
+  return true;
+}
+function doSearch(){
+  const q=$('#q').value.trim();
+  const terms=q.split(/\s+/).filter(Boolean);
+  const hasFilter=ACTIVE_DEVICE||ACTIVE_DATE;
+  if(!terms.length && !ACTIVE_GROUP && !hasFilter){ showHome(); return; }  // home: nothing active -> albums
+  const pool=ACTIVE_GROUP? ITEMS.filter(r=>r._group===ACTIVE_GROUP) : ITEMS;
+  // show filters when browsing a group OR searching globally with active filters
+  $('#filters').style.display=(ACTIVE_GROUP||hasFilter||terms.length)?'flex':'none';
+  const filtered=pool.filter(passFilters);
+  if(!terms.length){
+    results=filtered.slice(0,2000);
+  } else {
+    const scored=[];
+    for(const r of filtered){
+      const {score,hitAny,per}=scoreRec(r,terms);
+      const ok= MODE==='AND' ? terms.every(t=>per[t]>0) : hitAny;
+      if(ok) scored.push({r,score});
+    }
+    scored.sort((a,b)=>b.score-a.score);
+    results=scored.slice(0,2000).map(x=>x.r);
+  }
+  // 折叠：同名 root/production 组只显示一组（root 优先）
+  results=foldResults(results);
+  render();
+}
+
+function render(){
+  const grid=$('#grid');
+  $('#empty').style.display=results.length?'none':'block';
+  $('#stats').textContent=`${results.length} 张${ITEMS.length!==results.length?` / ${ITEMS.length}`:''}`;
+  grid.innerHTML='';
+  const terms=$('#q').value.trim().split(/\s+/).filter(Boolean);
+  results.forEach((rec,i)=>{
+    const c=document.createElement('div'); c.className='card';
+    const sum=LANG==='zh'?rec.zh.summary:rec.en.summary;
+    const dupN=rec._dup&&DUP_GROUPS[rec._dup.id]?DUP_GROUPS[rec._dup.id].length:0;
+    c.innerHTML=`<img loading="lazy" src="${thumbUrl(rec)}" onerror="this.style.background='#222'">
+      <div class="cap"><div class="gname">${esc(rec._group_name)}${rec._place&&rec._place!=='Unknown'?` · 📍${esc(rec._place)}`:''}</div>
+      <div class="sum">${hl(sum,terms)}</div>
+      <div class="meta">${rec._file}${dupN>1?` <span class="dupbadge" title="含 production 等 ${dupN} 个版本">共 ${dupN} 版</span>`:''}</div></div>`;
+    c.onclick=()=>openLb(i);
+    grid.appendChild(c);
+  });
+}
+
+/* ---- albums home ---- */
+function buildFilters(){
+  // device chips from ITEMS (dedup, sorted by count desc)
+  const devCount={};
+  for(const r of ITEMS){ const d=r._device||'Unknown'; devCount[d]=(devCount[d]||0)+1; }
+  const devs=Object.entries(devCount).sort((a,b)=>b[1]-a[1]);
+  const box=$('#devChips'); box.innerHTML='';
+  const all=document.createElement('span'); all.className='chip'+(ACTIVE_DEVICE?'':' on'); all.textContent='全部';
+  all.onclick=()=>{ACTIVE_DEVICE=null;ACTIVE_DATE='';$('#dateSel').value='';buildFilters();doSearch()};
+  box.appendChild(all);
+  for(const [d,c] of devs){
+    const el=document.createElement('span'); el.className='chip'+(ACTIVE_DEVICE===d?' on':'');
+    el.textContent=`${d} (${c})`;
+    el.onclick=()=>{ACTIVE_DEVICE=d;buildFilters();doSearch()};
+    box.appendChild(el);
+  }
+  // date dropdown from ITEMS
+  const dateCount={};
+  for(const r of ITEMS){ const d=recDate(r); if(d) dateCount[d]=(dateCount[d]||0)+1; }
+  const dates=Object.keys(dateCount).sort();
+  const sel=$('#dateSel');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">全部日期</option>';
+  for(const d of dates){
+    const o=document.createElement('option'); o.value=d; o.textContent=`${d} (${dateCount[d]})`;
+    sel.appendChild(o);
+  }
+  sel.value=cur;
+}
+$('#dateSel').addEventListener('change',e=>{ACTIVE_DATE=e.target.value;doSearch()});
+
+function buildPlaceSuggestions(){
+  // populate datalist with place names sorted by photo count desc
+  const placeCount={};
+  for(const r of ITEMS){
+    if(r._place && r._place!=='Unknown') placeCount[r._place]=(placeCount[r._place]||0)+1;
+  }
+  const places=Object.entries(placeCount).sort((a,b)=>b[1]-a[1]);
+  const dl=$('#placeList'); dl.innerHTML='';
+  for(const [p,c] of places){
+    const o=document.createElement('option');
+    o.value=p;
+    o.label=`${c} 张照片`;
+    dl.appendChild(o);
+  }
+}
+
+function showHome(){
+  $('#albums').style.display='grid';
+  $('#hint').style.display='block';
+  $('#groups').style.display='none';
+  $('#filters').style.display='none';
+  $('#grid').innerHTML='';
+  $('#empty').style.display='none';
+  $('#stats').textContent='';
+  const box=$('#albums');
+  box.innerHTML='';
+  for(const g of GROUPS){
+    const el=document.createElement('div'); el.className='album';
+    const dr=g.date_range?`${g.date_range[0]} ~ ${g.date_range[1]}`:'';
+    el.innerHTML=`${g.cover?`<img loading="lazy" src="${g.cover}" onerror="this.style.display='none'">`:''}
+      <div class="info"><div class="aname">${esc(g.name)}</div>
+      <div class="ameta">${g.count} 张 · ${g.days} 天${dr?' · '+dr:''}</div></div>`;
+    el.onclick=()=>openGroup(g.id);
+    box.appendChild(el);
+  }
+}
+function openGroup(gid){
+  ACTIVE_GROUP=gid;
+  $('#albums').style.display='none';
+  $('#hint').style.display='none';
+  $('#groups').style.display='flex';
+  $('#filters').style.display='flex';
+  buildFilters();
+  [...$('#groups').children].forEach(c=>c.classList.toggle('on',c.dataset.gid===gid));
+  doSearch();
+}
+function backHome(){
+  ACTIVE_GROUP=null;
+  ACTIVE_DEVICE=null; ACTIVE_DATE='';
+  $('#q').value='';
+  $('#dateSel').value='';
+  showHome();
+}
+
+function openLb(i){
+  curIdx=i; const rec=results[i]; if(!rec) return;
+  window._lbDirectGroupId=null; window._lbDirectGroupIdx=-1;  // 清掉 direct 模式状态
+  const full=origUrl(rec);
+  $('#lbImg').src=full;
+  $('#lbOrig').href=full;
+  $('#lbTitle').textContent=`${rec._group_name} · ${rec._file}${rec._place&&rec._place!=='Unknown'?` · 📍${rec._place}`:''}`;
+  $('#lbPath').textContent=`${rec._path}/${rec._file}`;
+  // 组内版本切换条：有 _dup 且组内 >1 版时显示（标题栏按钮 + 照片悬浮箭头）
+  const grp=rec._dup?DUP_GROUPS[rec._dup.id]:null;
+  if(grp&&grp.length>1){
+    const vi=grp.indexOf(rec);
+    $('#lbVerBar').style.display='flex';
+    $('#lbVerInfo').textContent=`${grp[vi].role==='root'?'直出':'后期'}版 · ${vi+1}/${grp.length}`;
+    $('#lbVerPrev').style.display=vi>0?'inline-block':'none';
+    $('#lbVerNext').style.display=vi<grp.length-1?'inline-block':'none';
+    $('#lbVerPrevFloat').style.display=vi>0?'flex':'none';
+    $('#lbVerNextFloat').style.display=vi<grp.length-1?'flex':'none';
+  } else {
+    $('#lbVerBar').style.display='none';
+    $('#lbVerPrevFloat').style.display='none';
+    $('#lbVerNextFloat').style.display='none';
+  }
+  // detect whether the full original actually exists locally (404 on NAS-only setups)
+  const probe=new Image();
+  probe.onload=()=>{$('#lbHint').style.display='none';$('#lbCopy').style.display='none'};
+  probe.onerror=()=>{$('#lbHint').style.display='block';$('#lbCopy').style.display='inline-block'};
+  probe.src=full;
+  const terms=$('#q').value.trim().split(/\s+/).filter(Boolean);
+  const desc=LANG==='zh'?rec.zh.desc:rec.en.desc;
+  const kw=LANG==='zh'?rec.zh.keywords:rec.en.keywords;
+  $('#lbDesc').innerHTML=splitSegs(desc).map(segHtml).join('')
+    +`<div class="kw">${esc((rec.tags||[]).join(' · '))}${kw&&kw.length?`<br>${esc(kw.join(' · '))}`:''}</div>`;
+  $('#lb').style.display='block';
+  document.body.style.overflow='hidden';
+}
+function closeLb(){$('#lb').style.display='none';document.body.style.overflow='';}
+function navLb(d){const n=curIdx+d; if(n>=0&&n<results.length) openLb(n);}
+
+$('#lbX').onclick=closeLb;
+$('#lbCopy').onclick=()=>{
+  const rec=results[curIdx]; if(!rec) return;
+  const p=`${rec._path}/${rec._file}`;
+  navigator.clipboard.writeText(p).then(()=>{
+    $('#lbCopy').textContent='已复制 ✓';
+    setTimeout(()=>{$('#lbCopy').textContent='复制路径'},1500);
+  });
+};
+$('#lbPrev').onclick=()=>navLb(-1);
+$('#lbNext').onclick=()=>navLb(1);
+// 组内版本切换（直出 ↔ 后期）
+function navVersion(d){
+  // 两种来源：results 导航链（curIdx）或直接打开（_lbDirectGroupId/Idx）
+  let rec=null, grp=null, vi=-1;
+  if(window._lbDirectGroupId && window._lbDirectGroupIdx>=0){
+    grp=DUP_GROUPS[window._lbDirectGroupId];
+    if(grp){ vi=window._lbDirectGroupIdx; rec=grp[vi]; }
+  }
+  if(!rec){
+    rec=results[curIdx];
+    if(!rec||!rec._dup) return;
+    grp=DUP_GROUPS[rec._dup.id];
+    if(!grp) return;
+    vi=grp.indexOf(rec);
+  }
+  const ni=vi+d;
+  if(ni<0||ni>=grp.length) return;
+  const target=grp[ni];
+  // 优先在 results 里找目标记录；找不到则直接打开
+  const ri=results.indexOf(target);
+  if(ri>=0){ openLb(ri); return; }
+  openLbDirect(target);
+}
+function openLbDirect(rec){
+  // 直接打开一条记录（不依赖 results 数组）
+  // 关键：更新 curIdx 指向该记录在 DUP_GROUPS 组内的位置，供 navVersion 用
+  const grp=rec._dup?DUP_GROUPS[rec._dup.id]:null;
+  if(grp){ window._lbDirectGroupId=rec._dup.id; window._lbDirectGroupIdx=grp.indexOf(rec); }
+  else { window._lbDirectGroupId=null; window._lbDirectGroupIdx=-1; }
+  const full=origUrl(rec);
+  $('#lbImg').src=full;
+  $('#lbOrig').href=full;
+  $('#lbTitle').textContent=`${rec._group_name} · ${rec._file}${rec._place&&rec._place!=='Unknown'?` · 📍${rec._place}`:''}`;
+  $('#lbPath').textContent=`${rec._path}/${rec._file}`;
+  if(grp&&grp.length>1){
+    const vi=grp.indexOf(rec);
+    $('#lbVerBar').style.display='flex';
+    $('#lbVerInfo').textContent=`${grp[vi].role==='root'?'直出':'后期'}版 · ${vi+1}/${grp.length}`;
+    $('#lbVerPrev').style.display=vi>0?'inline-block':'none';
+    $('#lbVerNext').style.display=vi<grp.length-1?'inline-block':'none';
+    $('#lbVerPrevFloat').style.display=vi>0?'flex':'none';
+    $('#lbVerNextFloat').style.display=vi<grp.length-1?'flex':'none';
+    // 存当前直接显示的目标，供下次切换用
+    window._lbDirectRec=rec;
+  } else {
+    $('#lbVerBar').style.display='none';
+    $('#lbVerPrevFloat').style.display='none';
+    $('#lbVerNextFloat').style.display='none';
+    window._lbDirectRec=null;
+  }
+  const probe=new Image();
+  probe.onload=()=>{$('#lbHint').style.display='none';$('#lbCopy').style.display='none'};
+  probe.onerror=()=>{$('#lbHint').style.display='block';$('#lbCopy').style.display='inline-block'};
+  probe.src=full;
+  const desc=LANG==='zh'?rec.zh.desc:rec.en.desc;
+  const kw=LANG==='zh'?rec.zh.keywords:rec.en.keywords;
+  $('#lbDesc').innerHTML=splitSegs(desc).map(segHtml).join('')
+    +`<div class="kw">${esc((rec.tags||[]).join(' · '))}${kw&&kw.length?`<br>${esc(kw.join(' · '))}`:''}</div>`;
+  $('#lb').style.display='block';
+  document.body.style.overflow='hidden';
+}
+$('#lbVerPrev').onclick=()=>navVersion(-1);
+$('#lbVerNext').onclick=()=>navVersion(1);
+$('#lbVerPrevFloat').onclick=()=>navVersion(-1);
+$('#lbVerNextFloat').onclick=()=>navVersion(1);
+$('#lb').onclick=e=>{if(e.target.id==='lb')closeLb()};
+document.addEventListener('keydown',e=>{
+  if($('#lb').style.display==='block'){
+    if(e.key==='Escape')closeLb();
+    if(e.key==='ArrowLeft')navLb(-1);
+    if(e.key==='ArrowRight')navLb(1);
+  }
+});
+let deb; $('#q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(doSearch,200)});
+$('#homeBtn').onclick=backHome;
+$('#modeBtn').onclick=()=>{MODE=MODE==='AND'?'OR':'AND';$('#modeBtn').textContent=MODE;$('#modeBtn').classList.toggle('on',MODE==='OR');doSearch()};
+$('#langBtn').onclick=()=>{LANG=LANG==='zh'?'en':'zh';$('#langBtn').textContent=LANG==='zh'?'EN':'中';doSearch()};
+
+(async function init(){
+  const g=await (await fetch('groups.json')).json();
+  GROUPS=g;
+  const gdiv=$('#groups');
+  const all=document.createElement('div'); all.className='gtag'; all.textContent='全部组'; all.dataset.gid='';
+  all.onclick=()=>{ACTIVE_GROUP=null;[...gdiv.children].forEach(c=>c.classList.remove('on'));doSearch()};
+  gdiv.appendChild(all);
+  for(const grp of g){
+    const el=document.createElement('div'); el.className='gtag'; el.dataset.gid=grp.id;
+    el.textContent=`${grp.name} (${grp.count})`;
+    el.onclick=()=>{ACTIVE_GROUP=grp.id;[...gdiv.children].forEach(c=>c.classList.remove('on'));el.classList.add('on');doSearch()};
+    gdiv.appendChild(el);
+  }
+  for(const grp of g){ ITEMS.push(...await loadGroup(grp)); }
+  buildDupGroups();  // 构建 _dup 分组（供折叠与版本切换）
+  buildFilters();  // populate device/date options for global search
+  buildPlaceSuggestions();  // populate place datalist for search
+  showHome();  // albums home on load
+})();
+</script>
+</body>
+</html>

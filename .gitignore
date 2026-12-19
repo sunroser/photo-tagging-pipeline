@@ -1,0 +1,13 @@
+# 数据与生成物（不进 git）
+_site/thumbs/
+_site/data_backup_*/
+_site/.tagging_progress.json
+_site/data/*/
+_exif_scan/
+_place_scan/
+__pycache__/
+*.pyc
+
+# 系统文件
+.DS_Store
+*.swp
