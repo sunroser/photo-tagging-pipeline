@@ -118,7 +118,7 @@ const $=s=>document.querySelector(s);
 let GROUPS=[], ITEMS=[], CACHE={}, LANG='zh', MODE='AND', ACTIVE_GROUP=null;
 let results=[], curIdx=-1;
 let ACTIVE_DEVICE=null, ACTIVE_DATE='';  // filters
-const DATA_VERSION='20261219b';  // 分片版本号，改这里强制浏览器重拉 JSON
+const DATA_VERSION='20261220b';  // 分片版本号，改这里强制浏览器重拉 JSON
 let FOLD_DIRS=['production'];            // 参与折叠的子目录标签（config.json 可定制，读不到默认 production）
 let DUP_GROUPS={};                        // _dup.id -> [recs]（构建期注入的 _dup 字段分组）
 
@@ -157,10 +157,16 @@ function foldResults(list){
 function thumbUrl(rec){
   // single replace only (chained replace => _thumb_thumb bug)
   const sub=rec._path.replace(/\/+$/,'').split('/').pop();
-  const f=rec._file.replace(/\.(JPG|jpg|JPEG|jpeg)$/i,'')+'_thumb.jpg';
+  const f=rec._file.replace(/\.(JPG|jpg|JPEG|jpeg|heic|HEIC|Heic|HIF|hif)$/,'')+'_thumb.jpg';
   return `thumbs/${GROUPS.find(g=>g.id===rec._group)?.id||rec._group}/${sub}/${f}`;
 }
 function origUrl(rec){
+  // heic: browser can't render -> use pre-converted _full.jpg (1800x2400, thumbs dir)
+  if(/\.(heic|HEIC|Heic|hif|HIF)$/.test(rec._file)){
+    const sub=rec._path.replace(/\/+$/,'').split('/').pop();
+    const base=rec._file.replace(/\.(heic|HEIC|Heic|hif|HIF)$/,'');
+    return `thumbs/${GROUPS.find(g=>g.id===rec._group)?.id||rec._group}/${sub}/${base}_full.jpg`;
+  }
   // symlink photos -> /volume1/Photos; rec._path already starts with /Photos, so strip it
   return 'photos'+rec._path.replace(/^\/Photos/,'')+'/'+encodeURIComponent(rec._file);
 }

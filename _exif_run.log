@@ -1,0 +1,31 @@
+已有进度: 9833 张
+待扫: 968 张
+[200/968] 26.3/s ETA 0min
+[400/968] 29.2/s ETA 0min
+[600/968] 28.8/s ETA 0min
+[800/968] 30.0/s ETA 0min
+完成: 10801 张, 耗时 0.5min
+设备分布: {"Z9": 9181, "Drone": 651, "Insta360 X5": 1, "iPhone": 968}
+来源: {'exif': 10388, 'filename': 413}
+day01.json: 4/4 注入
+day02.json: 538/538 注入
+day03.json: 847/847 注入
+day04.json: 527/527 注入
+day05.json: 466/466 注入
+day06.json: 454/454 注入
+day07.json: 679/679 注入
+day08.json: 50/50 注入
+day09.json: 235/235 注入
+day10.json: 330/330 注入
+day11.json: 226/226 注入
+day12.json: 178/178 注入
+day13.json: 256/256 注入
+day14.json: 278/278 注入
+day15.json: 2725/2725 注入
+day16.json: 853/853 注入
+day17.json: 1825/1825 注入
+day18.json: 205/205 注入
+day19.json: 125/125 注入
+
+总计: 10801/10801 注入
+PIPELINE_EXIT=0
