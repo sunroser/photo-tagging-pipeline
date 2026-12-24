@@ -5,7 +5,7 @@
 - Verifies byte size after each upload batch
 Usage: python3 sync_site.py [--dry-run]
 """
-import os, sys, json, glob, time
+import os, sys, json, glob, time, hashlib, io
 sys.path.insert(0, os.path.expanduser("~/.hermes/skills/productivity/kashilu-nas/scripts"))
 from _core import parse_creds
 from ftplib import FTP
@@ -32,12 +32,22 @@ def main():
     # 1. rebuild groups.json
     os.system("python3 /home/dave/photo_tagging/build_groups.py")
 
-    # 2. collect local files
-    files = [f"{SITE}/index.html"]
+    # 2. collect local files as (local_path, nas_relative_path) pairs.
+    #    NOTE: groups.json is fetched by the frontend from the SITE ROOT, but its
+    #    local copy lives in data/ — so it maps to root, not data/. Getting this
+    #    wrong silently leaves a stale root copy on the NAS (hit 2026-12-24).
+    pairs = [(f"{SITE}/index.html", "index.html")]
     if os.path.exists(f"{SITE}/config.json"):
-        files.append(f"{SITE}/config.json")
-    files += sorted(glob.glob(f"{SITE}/data/**/*.json", recursive=True))
-    files += sorted(glob.glob(f"{SITE}/thumbs/**/*_thumb.jpg", recursive=True))
+        pairs.append((f"{SITE}/config.json", "config.json"))
+    if os.path.exists(f"{SITE}/data/groups.json"):
+        pairs.append((f"{SITE}/data/groups.json", "groups.json"))
+    for lp in sorted(glob.glob(f"{SITE}/data/**/*.json", recursive=True)):
+        if os.path.basename(lp) == "groups.json":
+            continue
+        pairs.append((lp, os.path.relpath(lp, SITE)))
+    for lp in sorted(glob.glob(f"{SITE}/thumbs/**/*_thumb.jpg", recursive=True)):
+        pairs.append((lp, os.path.relpath(lp, SITE)))
+    files = pairs
     print(f"local files: {len(files)}")
 
     uploaded = skipped = errored = 0
@@ -47,8 +57,7 @@ def main():
         ftp.encoding = "utf-8"
         ftp.sendcmd("OPTS UTF8 ON")
         mktree(ftp, NAS_DIR)
-        for i, lp in enumerate(files, 1):
-            rel = os.path.relpath(lp, SITE)
+        for i, (lp, rel) in enumerate(files, 1):
             rp = f"{NAS_DIR}/{rel}"
             lsize = os.path.getsize(lp)
             try:
@@ -61,9 +70,18 @@ def main():
                 mktree(ftp, os.path.dirname(rp))
                 ftp.cwd(os.path.dirname(rp))
                 rsize = None
-            if rsize == lsize and not DRY:
-                skipped += 1
-                continue
+            # size-equality is NOT proof of identical content (same-size different
+            # content slipped through twice: 2026-12-23 and 2026-12-24). Compare md5.
+            if not DRY and rsize == lsize:
+                lmd5 = hashlib.md5(open(lp, "rb").read()).hexdigest()
+                rbuf = io.BytesIO()
+                try:
+                    ftp.retrbinary(f"RETR {os.path.basename(rp)}", rbuf.write)
+                    if hashlib.md5(rbuf.getvalue()).hexdigest() == lmd5:
+                        skipped += 1
+                        continue
+                except Exception:
+                    pass  # fall through and re-upload
             if DRY:
                 print(f"  would upload: {rel} ({lsize}B)")
                 continue

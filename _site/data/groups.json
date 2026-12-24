@@ -88,5 +88,26 @@
       "day18": "2025-10-18"
     },
     "cover": "thumbs/2025_Japan/2025_Oct_16_东京_Z9_Teamlab_1/_Z9P3638_thumb.jpg"
+  },
+  {
+    "id": "2026_Dec_BlueMountain",
+    "name": "Blue Mountain 2026",
+    "days": 3,
+    "count": 501,
+    "date_range": [
+      "2026-12-20",
+      "2026-12-22"
+    ],
+    "shards": [
+      "day01",
+      "day02",
+      "day03"
+    ],
+    "day_dates": {
+      "day01": "2026-12-20",
+      "day02": "2026-12-21",
+      "day03": "2026-12-22"
+    },
+    "cover": "thumbs/2026_Dec_BlueMountain/2026_Dec_20_BlueMountain_Day01_Z6/Z6P_5462_thumb.jpg"
   }
 ]

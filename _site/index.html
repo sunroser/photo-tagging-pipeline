@@ -118,7 +118,7 @@ const $=s=>document.querySelector(s);
 let GROUPS=[], ITEMS=[], CACHE={}, LANG='zh', MODE='AND', ACTIVE_GROUP=null;
 let results=[], curIdx=-1;
 let ACTIVE_DEVICE=null, ACTIVE_DATE='';  // filters
-const DATA_VERSION='20261223c';  // 分片版本号，改这里强制浏览器重拉 JSON
+const DATA_VERSION='20261224a';  // 分片版本号，改这里强制浏览器重拉 JSON
 let FOLD_DIRS=['production'];            // 参与折叠的子目录标签（config.json 可定制，读不到默认 production）
 let DUP_GROUPS={};                        // _dup.id -> [recs]（构建期注入的 _dup 字段分组）
 
