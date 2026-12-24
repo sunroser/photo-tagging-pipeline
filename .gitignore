@@ -14,3 +14,4 @@ __pycache__/
 
 # 运行日志
 _*.log
+_site/.tagging_progress*.json
