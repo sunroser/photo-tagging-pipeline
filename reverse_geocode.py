@@ -9,8 +9,10 @@ import json, math, time, urllib.request, os
 from collections import defaultdict
 from pathlib import Path
 
-DATA = json.loads(open("/home/dave/photo_tagging/_exif_scan/2026_Jun_Iceland.json").read())
-OUT = "/home/dave/photo_tagging/_place_scan/2026_Jun_Iceland.json"
+import sys
+GROUP = sys.argv[1] if len(sys.argv) > 1 else "2026_Jun_Iceland"
+DATA = json.loads(open(f"/home/dave/photo_tagging/_exif_scan/{GROUP}.json").read())
+OUT = f"/home/dave/photo_tagging/_place_scan/{GROUP}.json"
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 # Rosy 行程表 37 个地名
@@ -66,7 +68,8 @@ for k, v in DATA.items():
 
 print(f"唯一坐标: {len(uniq_gps)} 个")
 
-# 2. 先硬编码匹配 Rosy 地名
+# 2. 先硬编码匹配 Rosy 地名（仅 Iceland 有行程表；其他组全走 Nominatim）
+PLACES = PLACES if GROUP == "2026_Jun_Iceland" else {}
 result = {}
 need_nominatim = []
 for key, (lat, lon) in uniq_gps.items():

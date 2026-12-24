@@ -8,8 +8,10 @@
 import json, os
 from pathlib import Path
 
-places = json.loads(open("/home/dave/photo_tagging/_place_scan/2026_Jun_Iceland.json").read())
-SITE = Path("/home/dave/photo_tagging/_site/data/2026_Jun_Iceland")
+import sys
+GROUP = sys.argv[1] if len(sys.argv) > 1 else "2026_Jun_Iceland"
+places = json.loads(open(f"/home/dave/photo_tagging/_place_scan/{GROUP}.json").read())
+SITE = Path(f"/home/dave/photo_tagging/_site/data/{GROUP}")
 
 def fix_place(p):
     if p in ("Ísland", "Unknown", None):
