@@ -118,7 +118,7 @@ const $=s=>document.querySelector(s);
 let GROUPS=[], ITEMS=[], CACHE={}, LANG='zh', MODE='AND', ACTIVE_GROUP=null;
 let results=[], curIdx=-1;
 let ACTIVE_DEVICE=null, ACTIVE_DATE='';  // filters
-const DATA_VERSION='20261224c';  // 分片版本号，改这里强制浏览器重拉 JSON
+const DATA_VERSION='20261224d';  // 分片版本号，改这里强制浏览器重拉 JSON
 let FOLD_DIRS=['production'];            // 参与折叠的子目录标签（config.json 可定制，读不到默认 production）
 let DUP_GROUPS={};                        // _dup.id -> [recs]（构建期注入的 _dup 字段分组）
 
@@ -312,13 +312,17 @@ function buildFilters(){
     sel.appendChild(o);
   }
   sel.value=cur;
+  buildPlaceSuggestions();  // keep place datalist in sync with group scope
 }
 $('#dateSel').addEventListener('change',e=>{ACTIVE_DATE=e.target.value;doSearch()});
 
 function buildPlaceSuggestions(){
-  // populate datalist with place names sorted by photo count desc
+  // populate datalist with place names sorted by photo count desc.
+  // Scope to ACTIVE_GROUP when a group is selected (same rule as device/date
+  // filters) so browsing Japan 2025 doesn't offer Iceland places.
+  const scope=ACTIVE_GROUP?ITEMS.filter(r=>r._group===ACTIVE_GROUP):ITEMS;
   const placeCount={};
-  for(const r of ITEMS){
+  for(const r of scope){
     if(r._place && r._place!=='Unknown') placeCount[r._place]=(placeCount[r._place]||0)+1;
   }
   const places=Object.entries(placeCount).sort((a,b)=>b[1]-a[1]);
