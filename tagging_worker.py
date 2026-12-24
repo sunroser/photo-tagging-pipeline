@@ -23,10 +23,13 @@ API_KEY = None  # Set in main()
 NAS_HOST = "192.168.2.39"
 NAS_USER = "dave"  # from kashilu-nas skill
 NAS_PASS = None  # loaded from skill
-GROUP = "2026_Jun_Iceland"
+
+# Group config: override via argv[2], default Iceland
+GROUP = sys.argv[2] if len(sys.argv) > 2 else "2026_Jun_Iceland"
 NAS_BASE = f"/Photos/{GROUP}"
 LOCAL_SITE = "/home/dave/photo_tagging/_site"  # persistent; NOT Hermes scratch (72h prune)
-PROGRESS_FILE = f"{LOCAL_SITE}/.tagging_progress.json"
+# Progress file per group (Iceland keeps legacy name; other groups get own file)
+PROGRESS_FILE = f"{LOCAL_SITE}/.tagging_progress.json" if GROUP == "2026_Jun_Iceland" else f"{LOCAL_SITE}/.tagging_progress_{GROUP}.json"
 API_URL = "http://127.0.0.1:8081/v1/chat/completions"
 MODEL = "qwen4-35b-a3b-ud-iq4xs"
 
@@ -212,9 +215,19 @@ def should_stop():
     return False
 
 def parse_day_from_path(remote_path):
-    """Extract day number from subdirectory name like '2026_Jun_24_Iceland_Day05_Drone' -> 'day05'."""
+    """Extract day number from subdirectory name.
+    Iceland: '2026_Jun_24_Iceland_Day05_Drone' -> 'day05'
+    Japan:   '2025_Oct_10_天守阁_Z9' -> 'day10' (from date segment)
+    """
+    # Try Iceland pattern first (DayNN)
     m = re.search(r'Day(\d+)', remote_path)
-    return f"day{m.group(1)}" if m else "day00"
+    if m:
+        return f"day{m.group(1)}"
+    # Fallback: extract date from YYYY_Mon_DD pattern
+    m = re.search(r'\d{4}_\w+_(\d+)', remote_path)
+    if m:
+        return f"day{int(m.group(1)):02d}"
+    return "day00"
 
 def main():
     global API_KEY
@@ -238,6 +251,12 @@ def main():
     todo = [(p, f) for p, f in all_files if (p, f) not in tagged_set and (p, f) not in failed_set]
     print(f"Already tagged: {len(tagged_set)}, failed: {len(failed_set)}, todo: {len(todo)}")
     
+    # Optional LIMIT via argv[3] (test runs)
+    LIMIT = int(sys.argv[3]) if len(sys.argv) > 3 else None
+    if LIMIT:
+        todo = todo[:LIMIT]
+        print(f"[TEST MODE] Limiting to {LIMIT} files")
+
     if not todo:
         print("All files already processed. Exiting.")
         return

@@ -3,8 +3,10 @@
 import json
 from pathlib import Path
 
-exif = json.loads(open("_exif_scan/2026_Jun_Iceland.json").read())
-SITE = Path("_site/data/2026_Jun_Iceland")
+import sys
+GROUP_ID = sys.argv[1] if len(sys.argv) > 1 else "2026_Jun_Iceland"
+exif = json.loads(open(f"_exif_scan/{GROUP_ID}.json").read())
+SITE = Path(f"_site/data/{GROUP_ID}")
 total_injected = 0
 total_recs = 0
 

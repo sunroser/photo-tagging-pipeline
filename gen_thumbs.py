@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.expanduser("~/.hermes/skills/productivity/kashilu-nas
 from _core import parse_creds
 
 SITE = "/home/dave/photo_tagging/_site"
-GROUP_ID = "2026_Jun_Iceland"
+GROUP_ID = sys.argv[1] if len(sys.argv) > 1 else "2026_Jun_Iceland"
 DATA = f"{SITE}/data/{GROUP_ID}"
 THUMBS = f"{SITE}/thumbs/{GROUP_ID}"
 THUMB_W = 400
@@ -42,6 +42,7 @@ def make_one(job):
         with FTP("192.168.2.39") as ftp:
             ftp.login(CREDS["USER"], CREDS["PASS"])
             ftp.encoding = "utf-8"
+            ftp.sendcmd("OPTS UTF8 ON")
             ftp.cwd(meta_path)
             with open(local_orig, "wb") as f:
                 ftp.retrbinary(f"RETR {fname}", f.write)

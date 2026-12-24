@@ -118,7 +118,7 @@ const $=s=>document.querySelector(s);
 let GROUPS=[], ITEMS=[], CACHE={}, LANG='zh', MODE='AND', ACTIVE_GROUP=null;
 let results=[], curIdx=-1;
 let ACTIVE_DEVICE=null, ACTIVE_DATE='';  // filters
-const DATA_VERSION='20261220b';  // 分片版本号，改这里强制浏览器重拉 JSON
+const DATA_VERSION='20261223c';  // 分片版本号，改这里强制浏览器重拉 JSON
 let FOLD_DIRS=['production'];            // 参与折叠的子目录标签（config.json 可定制，读不到默认 production）
 let DUP_GROUPS={};                        // _dup.id -> [recs]（构建期注入的 _dup 字段分组）
 
@@ -284,9 +284,11 @@ function render(){
 
 /* ---- albums home ---- */
 function buildFilters(){
-  // device chips from ITEMS (dedup, sorted by count desc)
+  // scope: when inside a group, device/date counts reflect THAT group only
+  const scope=ACTIVE_GROUP? ITEMS.filter(r=>r._group===ACTIVE_GROUP) : ITEMS;
+  // device chips (dedup, sorted by count desc; zero-count devices of this group hidden)
   const devCount={};
-  for(const r of ITEMS){ const d=r._device||'Unknown'; devCount[d]=(devCount[d]||0)+1; }
+  for(const r of scope){ const d=r._device||'Unknown'; devCount[d]=(devCount[d]||0)+1; }
   const devs=Object.entries(devCount).sort((a,b)=>b[1]-a[1]);
   const box=$('#devChips'); box.innerHTML='';
   const all=document.createElement('span'); all.className='chip'+(ACTIVE_DEVICE?'':' on'); all.textContent='全部';
@@ -298,9 +300,9 @@ function buildFilters(){
     el.onclick=()=>{ACTIVE_DEVICE=d;buildFilters();doSearch()};
     box.appendChild(el);
   }
-  // date dropdown from ITEMS
+  // date dropdown (same scope)
   const dateCount={};
-  for(const r of ITEMS){ const d=recDate(r); if(d) dateCount[d]=(dateCount[d]||0)+1; }
+  for(const r of scope){ const d=recDate(r); if(d) dateCount[d]=(dateCount[d]||0)+1; }
   const dates=Object.keys(dateCount).sort();
   const sel=$('#dateSel');
   const cur=sel.value;
@@ -500,12 +502,12 @@ $('#langBtn').onclick=()=>{LANG=LANG==='zh'?'en':'zh';$('#langBtn').textContent=
   GROUPS=g;
   const gdiv=$('#groups');
   const all=document.createElement('div'); all.className='gtag'; all.textContent='全部组'; all.dataset.gid='';
-  all.onclick=()=>{ACTIVE_GROUP=null;[...gdiv.children].forEach(c=>c.classList.remove('on'));doSearch()};
+  all.onclick=()=>{ACTIVE_GROUP=null;[...gdiv.children].forEach(c=>c.classList.remove('on'));buildFilters();doSearch()};
   gdiv.appendChild(all);
   for(const grp of g){
     const el=document.createElement('div'); el.className='gtag'; el.dataset.gid=grp.id;
     el.textContent=`${grp.name} (${grp.count})`;
-    el.onclick=()=>{ACTIVE_GROUP=grp.id;[...gdiv.children].forEach(c=>c.classList.remove('on'));el.classList.add('on');doSearch()};
+    el.onclick=()=>{ACTIVE_GROUP=grp.id;[...gdiv.children].forEach(c=>c.classList.remove('on'));el.classList.add('on');buildFilters();doSearch()};
     gdiv.appendChild(el);
   }
   for(const grp of g){ ITEMS.push(...await loadGroup(grp)); }

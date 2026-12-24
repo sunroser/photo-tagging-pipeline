@@ -9,11 +9,12 @@ from _core import parse_creds
 from ftplib import FTP
 from PIL import Image, ExifTags
 
+GROUP_ID = sys.argv[1] if len(sys.argv) > 1 else "2026_Jun_Iceland"
 BASE = Path(__file__).parent
 SCAN_DIR = BASE / "_exif_scan"
 SCAN_DIR.mkdir(exist_ok=True)
-OUT = SCAN_DIR / "2026_Jun_Iceland.json"
-SITE_DATA = BASE / "_site" / "data" / "2026_Jun_Iceland"
+OUT = SCAN_DIR / f"{GROUP_ID}.json"
+SITE_DATA = BASE / "_site" / "data" / GROUP_ID
 
 # 设备归一化：Model → 简写
 def normalize_device(make: str, model: str) -> str:
@@ -111,6 +112,8 @@ def main():
 
     with FTP("192.168.2.39") as ftp:
         ftp.login(c["USER"], c["PASS"])
+        ftp.encoding = "utf-8"
+        ftp.sendcmd("OPTS UTF8 ON")
         for i, (key, path, fname) in enumerate(all_files):
             try:
                 ftp.cwd(path)

@@ -51,5 +51,42 @@
       "day19": "2026-07-08"
     },
     "cover": "thumbs/2026_Jun_Iceland/2026_Jun_20_Iceland_Day01_Iphone16pro/IMG_3293_thumb.jpg"
+  },
+  {
+    "id": "2025_Japan",
+    "name": "Japan 2025",
+    "days": 11,
+    "count": 3763,
+    "date_range": [
+      "2025-10-09",
+      "2025-10-18"
+    ],
+    "shards": [
+      "day01",
+      "day02",
+      "day09",
+      "day10",
+      "day11",
+      "day12",
+      "day13",
+      "day14",
+      "day15",
+      "day17",
+      "day18"
+    ],
+    "day_dates": {
+      "day01": "2025-10-16",
+      "day02": "2025-10-16",
+      "day09": "2025-10-09",
+      "day10": "2025-10-10",
+      "day11": "2025-10-11",
+      "day12": "2025-10-12",
+      "day13": "2025-10-13",
+      "day14": "2025-10-14",
+      "day15": "2025-10-15",
+      "day17": "2025-10-17",
+      "day18": "2025-10-18"
+    },
+    "cover": "thumbs/2025_Japan/2025_Oct_16_东京_Z9_Teamlab_1/_Z9P3638_thumb.jpg"
   }
 ]

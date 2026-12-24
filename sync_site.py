@@ -45,6 +45,7 @@ def main():
     with FTP("192.168.2.39") as ftp:
         ftp.login(CREDS["USER"], CREDS["PASS"])
         ftp.encoding = "utf-8"
+        ftp.sendcmd("OPTS UTF8 ON")
         mktree(ftp, NAS_DIR)
         for i, lp in enumerate(files, 1):
             rel = os.path.relpath(lp, SITE)
