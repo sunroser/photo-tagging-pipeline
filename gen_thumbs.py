@@ -7,7 +7,7 @@ Resumable: skips existing thumbs. Single thread, low priority.
 import os, sys, json, re, glob, time
 from concurrent.futures import ThreadPoolExecutor
 from ftplib import FTP
-from PIL import Image, ImageFile
+from PIL import Image, ImageFile, ImageOps
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 Image.MAX_IMAGE_PIXELS = None
 
@@ -51,6 +51,12 @@ def make_one(job):
             import pillow_heif
             pillow_heif.register_heif_opener()
         img = Image.open(local_orig)
+        # CRITICAL: apply EXIF orientation BEFORE resizing. Without this, photos
+        # shot portrait-but-stored-landscape (orientation tag 5/6/7/8) yield a
+        # sideways thumbnail, and the vision model then describes it as rotated
+        # ("若将图片旋转回正常竖向…"). convert("RGB") also strips the EXIF
+        # orientation tag, so the sideways thumb carries no correction signal.
+        img = ImageOps.exif_transpose(img)
         img.thumbnail((THUMB_W, THUMB_W))
         img.convert("RGB").save(tp, "JPEG", quality=80)
         return (tp, None)
