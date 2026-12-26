@@ -28,9 +28,37 @@ def thumb_path(meta_path, fname):
 
 def collect_jobs():
     jobs = []
+    # Pass 1: detect derived-subdir+basename collisions; later records get a
+    # discriminator suffix persisted as _thumb_override (frontend honors it).
+    seen = {}
+    collisions = 0
+    for shard in sorted(glob.glob(f"{DATA}/day*.json")):
+        recs = json.load(open(shard))
+        changed = False
+        for r in recs:
+            tp = thumb_path(r["_path"], r["_file"])
+            if tp in seen:
+                src = r["_path"].rstrip("/").split("/")
+                disc = re.sub(r"[^\w.-]", "_", src[-2] if len(src) >= 2 else "alt")[:40]
+                tp2 = f"{tp[:-len('_thumb.jpg')]}__{disc}_thumb.jpg"
+                r["_thumb_override"] = os.path.relpath(tp2, THUMBS)
+                tp = tp2
+                collisions += 1
+                changed = True
+            else:
+                seen[tp] = (r["_path"], r["_file"])
+        if changed:
+            tmp = shard + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(recs, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, shard)
+    if collisions:
+        print(f"[WARN] {collisions} thumbnail collision(s); _thumb_override written to shards", flush=True)
+    # Pass 2: queue missing thumbs (respecting overrides)
     for shard in sorted(glob.glob(f"{DATA}/day*.json")):
         for r in json.load(open(shard)):
-            tp = thumb_path(r["_path"], r["_file"])
+            tp = os.path.join(THUMBS, r["_thumb_override"]) if "_thumb_override" in r \
+                else thumb_path(r["_path"], r["_file"])
             if not os.path.exists(tp):
                 jobs.append((r["_path"], r["_file"], tp))
     return jobs

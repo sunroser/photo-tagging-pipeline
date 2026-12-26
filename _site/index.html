@@ -156,6 +156,7 @@ function foldResults(list){
 
 function thumbUrl(rec){
   // single replace only (chained replace => _thumb_thumb bug)
+  if(rec._thumb_override) return `thumbs/${GROUPS.find(g=>g.id===rec._group)?.id||rec._group}/${rec._thumb_override}`;
   const sub=rec._path.replace(/\/+$/,'').split('/').pop();
   const f=rec._file.replace(/\.(JPG|jpg|JPEG|jpeg|heic|HEIC|Heic|HIF|hif)$/,'')+'_thumb.jpg';
   return `thumbs/${GROUPS.find(g=>g.id===rec._group)?.id||rec._group}/${sub}/${f}`;

@@ -81,6 +81,9 @@ def list_nas_jpgs():
                     walk_dir(full_path)  # Recursive
                 except:
                     # Not a directory, check if JPG or HEIC
+                    # Skip AppleDouble metadata files (._name, 4KB stubs with real extensions)
+                    if entry.startswith('._') or entry == '.DS_Store':
+                        continue
                     if entry.lower().endswith(('.jpg', '.jpeg', '.heic')):
                         all_files.append((path, entry))
         

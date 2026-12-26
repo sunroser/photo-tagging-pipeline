@@ -11,6 +11,7 @@ GROUPS = [
     {"id": "2026_Jun_Iceland", "name": "Iceland 2026"},
     {"id": "2025_Japan", "name": "Japan 2025"},
     {"id": "2026_Dec_BlueMountain", "name": "Blue Mountain 2026"},
+    {"id": "2023_June_29_Newfoundland", "name": "Newfoundland 2023"},
 ]
 
 # month name -> number
